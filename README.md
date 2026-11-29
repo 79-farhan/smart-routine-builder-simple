@@ -76,10 +76,9 @@ Rule: each member edits only their own section below, after every push.
 
 Owner: MD Sumon Ali
 
-Status: Not started
-
+Status: Done (insert, delete, search, update, traverse working)
 Push log:
-- (nothing pushed yet)
+- 29 Nov: added linked list with insertClass, deleteClass, findById, findByCourse, updateClass, showAllClasses
 
 ### Part B: 2D array (weekly routine)
 
