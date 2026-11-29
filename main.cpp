@@ -44,8 +44,103 @@ struct ClassInfo {
 
 
 // ============================================================
-//  PART A: LINKED LIST  (list of all classes)  -> paste here
+//  PART A: LINKED LIST  (list of all classes)
+//  Operations: insert, delete, search, update, traverse
 // ============================================================
+struct Node {
+    ClassInfo data;
+    Node* next;
+};
+
+Node* head = nullptr;  // start of the list (nullptr means empty)
+int nextId = 1;        // next id to give to a new class
+
+// Print one class on one line
+void printClass(const ClassInfo& c) {
+    cout << "  [" << c.id << "] " << c.course << " | teacher: " << c.teacher
+         << " | room: " << c.room << " | ";
+    if (c.placed) cout << "placed on " << DAY_NAME[c.day] << " " << SLOT_TIME[c.slot];
+    else cout << "not placed";
+    cout << "\n";
+}
+
+// SEARCH by id. Returns pointer to the class, or nullptr if not found.
+ClassInfo* findById(int id) {
+    for (Node* cur = head; cur != nullptr; cur = cur->next)
+        if (cur->data.id == id) return &cur->data;
+    return nullptr;
+}
+
+// SEARCH by course code. Returns pointer to the class, or nullptr.
+ClassInfo* findByCourse(const string& course) {
+    for (Node* cur = head; cur != nullptr; cur = cur->next)
+        if (cur->data.course == course) return &cur->data;
+    return nullptr;
+}
+
+// INSERT at the end of the list. Rejects a duplicate course code.
+bool insertClass(const ClassInfo& info) {
+    if (findByCourse(info.course) != nullptr) {
+        cout << "Duplicate: class " << info.course << " already exists.\n";
+        return false;
+    }
+    Node* n = new Node;
+    n->data = info;
+    n->next = nullptr;
+    if (head == nullptr) {
+        head = n;
+    } else {
+        Node* cur = head;
+        while (cur->next != nullptr) cur = cur->next;  // walk to the last node
+        cur->next = n;
+    }
+    return true;
+}
+
+// DELETE by id. Returns false if the class is not found.
+bool deleteClass(int id) {
+    Node* cur = head;
+    Node* prev = nullptr;
+    while (cur != nullptr && cur->data.id != id) {
+        prev = cur;
+        cur = cur->next;
+    }
+    if (cur == nullptr) return false;           // not found
+    if (prev == nullptr) head = cur->next;      // deleting the first node
+    else prev->next = cur->next;                // skip over the node
+    delete cur;
+    return true;
+}
+
+// UPDATE teacher and room of a class (found by id)
+bool updateClass(int id, const string& teacher, const string& room) {
+    ClassInfo* c = findById(id);
+    if (c == nullptr) return false;
+    c->teacher = teacher;
+    c->room = room;
+    return true;
+}
+
+// TRAVERSE: print every class
+void showAllClasses() {
+    if (head == nullptr) {
+        cout << "No classes yet.\n";
+        return;
+    }
+    cout << "All classes:\n";
+    for (Node* cur = head; cur != nullptr; cur = cur->next) printClass(cur->data);
+}
+
+// Free all nodes (called once when the program ends)
+void freeList() {
+    while (head != nullptr) {
+        Node* temp = head;
+        head = head->next;
+        delete temp;
+    }
+}
+
+
 
 
 // ============================================================
