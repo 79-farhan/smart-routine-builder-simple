@@ -94,7 +94,6 @@ Push log:
 
 Owner: Ahmed Farhan Hasan
 
-Status: Not started
-
+Status: In progress (undo stack done)
 Push log:
-- (nothing pushed yet)
+- 30 Nov: added array-based stack with push, pop and history
