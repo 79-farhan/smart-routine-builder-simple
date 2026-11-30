@@ -338,6 +338,42 @@ void showUndoHistory() {
     }
 }
 
+// Undo the most recent action
+void undoLast() {
+    Action a;
+    if (!popAction(a)) {
+        cout << "Nothing to undo.\n";
+        return;
+    }
+    if (a.type == ACT_ADD) {
+        ClassInfo* c = findById(a.info.id);
+        if (c != nullptr) {
+            removeFromRoutine(*c);
+            deleteClass(a.info.id);
+        }
+    } else if (a.type == ACT_DELETE) {
+        ClassInfo restored = a.info;
+        restored.placed = false;
+        restored.day = -1;
+        restored.slot = -1;
+        insertClass(restored);
+        if (a.info.placed) {
+            ClassInfo* c = findById(a.info.id);
+            if (c != nullptr) placeClass(*c, a.info.day, a.info.slot);
+        }
+    } else if (a.type == ACT_PLACE) {
+        ClassInfo* c = findById(a.info.id);
+        if (c != nullptr) removeFromRoutine(*c);
+    } else if (a.type == ACT_REMOVE || a.type == ACT_MOVE) {
+        ClassInfo* c = findById(a.info.id);
+        if (c != nullptr) {
+            removeFromRoutine(*c);                  // does nothing if not placed
+            placeClass(*c, a.info.day, a.info.slot);  // back to the old slot
+        }
+    }
+    cout << "Undone: " << actionName(a.type) << " " << a.info.course << "\n";
+}
+
 
 
 
