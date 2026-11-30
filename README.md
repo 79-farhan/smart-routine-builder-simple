@@ -84,10 +84,11 @@ Push log:
 
 Owner: Md Minhazul Abedin
 
-Status: Not started
-
+Status: Done (routine, clashes, gaps and display working)
 Push log:
-- (nothing pushed yet)
+- 30 Nov: added routine array and clash checks
+- 30 Nov: added placeClass and removeFromRoutine
+- 30 Nov: added idle gap counter and table display
 
 ### Part C: Stack (undo) and menu
 
