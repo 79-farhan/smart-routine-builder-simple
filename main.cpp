@@ -144,8 +144,143 @@ void freeList() {
 
 
 // ============================================================
-//  PART B: 2D ARRAY  (the weekly routine)  -> paste here
+//  PART B: 2D ARRAY  (the weekly routine)
+//  routine[day][slot] holds a class id, or 0 if the slot is empty.
+//  Operations: place (insert), remove (delete), search (findClash,
+//  showRoutine), move (update, done in Part C), traverse (showRoutine)
+//
+//  Note: this routine is for ONE section, so two classes can never
+//  share a slot. Teacher and room clashes come from the "busy list":
+//  slots where a teacher or room is already used by another section.
 // ============================================================
+int routine[DAYS][SLOTS];
+
+struct Busy {
+    string name;  // a teacher name or a room name
+    int day;
+    int slot;
+};
+Busy busyList[MAX_BUSY];
+int busyCount = 0;
+
+// Set every slot to empty
+void initRoutine() {
+    for (int d = 0; d < DAYS; d++)
+        for (int s = 0; s < SLOTS; s++) routine[d][s] = 0;
+}
+
+// Remember that a teacher or room is busy elsewhere in this slot
+bool markBusy(const string& name, int day, int slot) {
+    if (busyCount == MAX_BUSY) {
+        cout << "Busy list is full.\n";
+        return false;
+    }
+    busyList[busyCount].name = name;
+    busyList[busyCount].day = day;
+    busyList[busyCount].slot = slot;
+    busyCount++;
+    return true;
+}
+
+bool isBusy(const string& name, int day, int slot) {
+    for (int i = 0; i < busyCount; i++)
+        if (busyList[i].name == name && busyList[i].day == day && busyList[i].slot == slot)
+            return true;
+    return false;
+}
+
+// Returns "" if the class fits in this slot, otherwise the reason it does not
+string findClash(const ClassInfo& c, int day, int slot) {
+    if (routine[day][slot] != 0) return "slot already taken by another class (section clash)";
+    if (isBusy(c.teacher, day, slot)) return "teacher " + c.teacher + " is busy in this slot (teacher clash)";
+    if (isBusy(c.room, day, slot)) return "room " + c.room + " is busy in this slot (room clash)";
+    return "";
+}
+   
+
+   // PLACE a class in the routine. Returns false if it cannot be placed.
+bool placeClass(ClassInfo& c, int day, int slot) {
+    if (c.placed) {
+        cout << c.course << " is already placed. Use Move instead.\n";
+        return false;
+    }
+    string reason = findClash(c, day, slot);
+    if (reason != "") {
+        cout << "Cannot place " << c.course << ": " << reason << ".\n";
+        return false;
+    }
+    routine[day][slot] = c.id;
+    c.placed = true;
+    c.day = day;
+    c.slot = slot;
+    return true;
+}
+
+// REMOVE a class from the routine (the class stays in the list)
+void removeFromRoutine(ClassInfo& c) {
+    if (!c.placed) return;
+    routine[c.day][c.slot] = 0;
+    c.placed = false;
+    c.day = -1;
+    c.slot = -1;
+}
+
+  
+
+// Idle gaps in one day = empty slots between the first and last class
+int gapsInDay(int day) {
+    int first = -1, last = -1;
+    for (int s = 0; s < SLOTS; s++) {
+        if (routine[day][s] != 0) {
+            if (first == -1) first = s;
+            last = s;
+        }
+    }
+    if (first == -1) return 0;  // no classes that day
+    int gaps = 0;
+    for (int s = first; s <= last; s++)
+        if (routine[day][s] == 0) gaps++;
+    return gaps;
+}
+
+int gapsInWeek() {
+    int total = 0;
+    for (int d = 0; d < DAYS; d++) total += gapsInDay(d);
+    return total;
+}
+
+void showGaps() {
+    cout << "Idle gaps (empty slots between classes):\n";
+    for (int d = 0; d < DAYS; d++)
+        cout << "  " << DAY_NAME[d] << ": " << gapsInDay(d) << "\n";
+    cout << "  Whole week: " << gapsInWeek() << "\n";
+}
+
+// TRAVERSE: print the weekly table
+void showRoutine() {
+    cout << "\n" << left << setw(13) << "Time";
+    for (int d = 0; d < DAYS; d++) cout << setw(12) << DAY_NAME[d];
+    cout << "\n" << string(13 + 12 * DAYS, '-') << "\n";
+    for (int s = 0; s < SLOTS; s++) {
+        cout << setw(13) << SLOT_TIME[s];
+        for (int d = 0; d < DAYS; d++) {
+            if (routine[d][s] == 0) {
+                cout << setw(12) << "-";
+            } else {
+                ClassInfo* c = findById(routine[d][s]);
+                cout << setw(12) << c->course.substr(0, 11);
+            }
+        }
+        cout << "\n";
+        if (s == 2) cout << "  (30 min break)\n";
+    }
+    cout << "\n";
+}
+
+
+
+
+
 
 
 // ============================================================
