@@ -94,6 +94,7 @@ Push log:
 
 Owner: Ahmed Farhan Hasan
 
-Status: In progress (undo stack done)
+Status: In progress (undo logic done)
 Push log:
 - 30 Nov: added array-based stack with push, pop and history
+- 01 Dec: added undoLast for add, delete, place, remove and move
