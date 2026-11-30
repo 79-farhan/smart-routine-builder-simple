@@ -277,15 +277,68 @@ void showRoutine() {
     cout << "\n";
 }
 
-
-
-
-
-
-
 // ============================================================
-//  PART C: STACK (undo) + MENU  -> paste here
+//  PART C: STACK (undo) + MENU
+//  Stack operations: push, pop, peek (top), traverse (history)
 // ============================================================
+const int ACT_ADD = 1;     // a class was added
+const int ACT_DELETE = 2;  // a class was deleted
+const int ACT_PLACE = 3;   // a class was placed in the routine
+const int ACT_REMOVE = 4;  // a class was removed from the routine
+const int ACT_MOVE = 5;    // a class was moved to another slot
+
+struct Action {
+    int type;
+    ClassInfo info;  // copy of the class (for ADD/PLACE: after the action,
+                     // for DELETE/REMOVE/MOVE: before the action)
+};
+
+Action undoStack[MAX_UNDO];
+int top = -1;  // index of the top item, -1 means the stack is empty
+
+// PUSH
+bool pushAction(int type, const ClassInfo& info) {
+    if (top == MAX_UNDO - 1) {
+        cout << "(Undo history is full, this action cannot be undone.)\n";
+        return false;
+    }
+    top++;
+    undoStack[top].type = type;
+    undoStack[top].info = info;
+    return true;
+}
+
+// POP. Returns false if the stack is empty.
+bool popAction(Action& out) {
+    if (top == -1) return false;
+    out = undoStack[top];
+    top--;
+    return true;
+}
+
+string actionName(int type) {
+    if (type == ACT_ADD) return "Added";
+    if (type == ACT_DELETE) return "Deleted";
+    if (type == ACT_PLACE) return "Placed";
+    if (type == ACT_REMOVE) return "Removed from routine";
+    return "Moved";
+}
+
+// TRAVERSE + PEEK: show history, newest first
+void showUndoHistory() {
+    if (top == -1) {
+        cout << "Undo history is empty.\n";
+        return;
+    }
+    cout << "Undo history (newest first):\n";
+    for (int i = top; i >= 0; i--) {
+        cout << "  " << actionName(undoStack[i].type) << " " << undoStack[i].info.course;
+        if (i == top) cout << "   <- next undo";
+        cout << "\n";
+    }
+}
+
+
 
 
 int main() {
