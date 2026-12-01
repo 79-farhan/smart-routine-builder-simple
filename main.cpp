@@ -374,10 +374,190 @@ void undoLast() {
     cout << "Undone: " << actionName(a.type) << " " << a.info.course << "\n";
 }
 
+// ---------- input helpers ----------
+int readInt(const string& prompt, int lo, int hi) {
+    int x;
+    while (true) {
+        cout << prompt;
+        if (cin >> x && x >= lo && x <= hi) return x;
+        if (cin.eof()) exit(0);
+        cin.clear();
+        cin.ignore(1000, '\n');
+        cout << "Please enter a number from " << lo << " to " << hi << ".\n";
+    }
+}
 
+string readWord(const string& prompt) {
+    string w;
+    cout << prompt;
+    if (!(cin >> w)) exit(0);
+    return w;
+}
 
+int askDay() { return readInt("Day (1=Sun 2=Mon 3=Tue 4=Wed 5=Thu): ", 1, 5) - 1; }
+int askSlot() { return readInt("Slot (1 to 6): ", 1, SLOTS) - 1; }
+
+// ---------- menu actions ----------
+void doAdd() {
+    string course = readWord("Course code (no spaces): ");
+    string teacher = readWord("Teacher (no spaces): ");
+    string room = readWord("Room (no spaces): ");
+    ClassInfo info = {nextId, course, teacher, room, false, -1, -1};
+    if (insertClass(info)) {
+        nextId++;
+        pushAction(ACT_ADD, info);
+        cout << "Added " << course << ".\n";
+    }
+}
+
+void doDelete() {
+    string course = readWord("Course code to delete: ");
+    ClassInfo* c = findByCourse(course);
+    if (c == nullptr) {
+        cout << "Class not found.\n";
+        return;
+    }
+    ClassInfo before = *c;  // copy for undo, taken before changing anything
+    removeFromRoutine(*c);  // if it was placed, free its slot first
+    deleteClass(before.id);
+    pushAction(ACT_DELETE, before);
+    cout << "Deleted " << course << ".\n";
+}
+
+void doUpdate() {
+    string course = readWord("Course code to update: ");
+    ClassInfo* c = findByCourse(course);
+    if (c == nullptr) {
+        cout << "Class not found.\n";
+        return;
+    }
+    if (c->placed) {
+        cout << "Remove it from the routine first, then update.\n";
+        return;
+    }
+    string teacher = readWord("New teacher: ");
+    string room = readWord("New room: ");
+    updateClass(c->id, teacher, room);
+    cout << "Updated.\n";
+}
+
+void doSearch() {
+    string course = readWord("Course code to search: ");
+    ClassInfo* c = findByCourse(course);
+    if (c == nullptr) cout << "Class not found.\n";
+    else printClass(*c);
+}
+
+void doPlace() {
+    string course = readWord("Course code to place: ");
+    ClassInfo* c = findByCourse(course);
+    if (c == nullptr) {
+        cout << "Class not found.\n";
+        return;
+    }
+    int d = askDay();
+    int s = askSlot();
+    if (placeClass(*c, d, s)) {
+        pushAction(ACT_PLACE, *c);
+        cout << "Placed " << course << " on " << DAY_NAME[d] << " " << SLOT_TIME[s] << ".\n";
+    }
+}
+
+void doRemove() {
+    string course = readWord("Course code to remove from routine: ");
+    ClassInfo* c = findByCourse(course);
+    if (c == nullptr) {
+        cout << "Class not found.\n";
+        return;
+    }
+    if (!c->placed) {
+        cout << course << " is not placed.\n";
+        return;
+    }
+    ClassInfo before = *c;
+    removeFromRoutine(*c);
+    pushAction(ACT_REMOVE, before);
+    cout << "Removed " << course << " from the routine.\n";
+}
+
+void doMove() {
+    string course = readWord("Course code to move: ");
+    ClassInfo* c = findByCourse(course);
+    if (c == nullptr) {
+        cout << "Class not found.\n";
+        return;
+    }
+    if (!c->placed) {
+        cout << course << " is not placed yet. Use Place first.\n";
+        return;
+    }
+    int d = askDay();
+    int s = askSlot();
+    ClassInfo before = *c;
+    removeFromRoutine(*c);  // free the old slot so it does not block the new one
+    if (placeClass(*c, d, s)) {
+        pushAction(ACT_MOVE, before);
+        cout << "Moved " << course << ".\n";
+    } else {
+        placeClass(*c, before.day, before.slot);  // failed, so put it back
+    }
+}
+
+void doBusy() {
+    string name = readWord("Teacher or room name that is busy elsewhere: ");
+    int d = askDay();
+    int s = askSlot();
+    if (markBusy(name, d, s)) cout << name << " marked busy.\n";
+}
+
+// Quick test data so you do not type everything each time
+void loadSample() {
+    string data[5][3] = {{"CSE2103", "Rahman", "R101"},
+                         {"CSE2105", "Karim", "R102"},
+                         {"MAT2101", "Hasan", "R103"},
+                         {"PHY2101", "Sultana", "R104"},
+                         {"CSE2106", "Rahman", "R105"}};
+    for (int i = 0; i < 5; i++) {
+        ClassInfo info = {nextId, data[i][0], data[i][1], data[i][2], false, -1, -1};
+        if (insertClass(info)) nextId++;
+    }
+    cout << "Sample classes loaded.\n";
+}
+
+void showMenu() {
+    cout << "\n===== Smart Class Routine Builder =====\n"
+         << " 1. Add class            8. Move class\n"
+         << " 2. Delete class         9. Mark teacher/room busy\n"
+         << " 3. Update class        10. Show routine\n"
+         << " 4. Search class        11. Show idle gaps\n"
+         << " 5. Show all classes    12. Undo\n"
+         << " 6. Place class         13. Show undo history\n"
+         << " 7. Remove from routine 14. Load sample classes\n"
+         << " 0. Exit\n";
+}
 
 int main() {
-    cout << "Skeleton OK\n";
+    initRoutine();
+    int choice = -1;
+    while (choice != 0) {
+        showMenu();
+        choice = readInt("Choose: ", 0, 14);
+        if (choice == 1) doAdd();
+        else if (choice == 2) doDelete();
+        else if (choice == 3) doUpdate();
+        else if (choice == 4) doSearch();
+        else if (choice == 5) showAllClasses();
+        else if (choice == 6) doPlace();
+        else if (choice == 7) doRemove();
+        else if (choice == 8) doMove();
+        else if (choice == 9) doBusy();
+        else if (choice == 10) showRoutine();
+        else if (choice == 11) showGaps();
+        else if (choice == 12) undoLast();
+        else if (choice == 13) showUndoHistory();
+        else if (choice == 14) loadSample();
+    }
+    freeList();
+    cout << "Bye!\n";
     return 0;
 }
