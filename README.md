@@ -98,3 +98,4 @@ Status: In progress (undo logic done)
 Push log:
 - 30 Nov: added array-based stack with push, pop and history
 - 01 Dec: added undoLast for add, delete, place, remove and move
+- 01 Dec: added menu, input helpers and main
