@@ -99,3 +99,10 @@ Push log:
 - 30 Nov: added array-based stack with push, pop and history
 - 01 Dec: added undoLast for add, delete, place, remove and move
 - 01 Dec: added menu, input helpers and main
+
+## Limitations
+
+- One section only. Teacher and room clashes use a busy list that stands in for other sections.
+- Course codes, teacher names and room names cannot contain spaces.
+- No saving to a file. Data is lost when the program closes.
+- Fixed sizes: the undo history holds 100 actions and the busy list holds 50 entries.
